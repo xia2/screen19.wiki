@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="101pt" height="29pt" viewBox="0 0 101 29" version="1.2">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="103pt" height="29pt" viewBox="0 0 103 29" version="1.2">
 <defs>
 <g>
 <symbol overflow="visible" id="glyph0-0">
@@ -48,31 +48,31 @@
 </defs>
 <g id="surface1">
 <g style="fill:rgb(0%,0%,0%);fill-opacity:1;">
-  <use xlink:href="#glyph0-1" x="4.851" y="20.682"/>
+  <use xlink:href="#glyph0-1" x="4.416" y="20.682"/>
 </g>
 <g style="fill:rgb(0%,0%,0%);fill-opacity:1;">
-  <use xlink:href="#glyph1-1" x="22.929" y="20.682"/>
+  <use xlink:href="#glyph1-1" x="22.494" y="20.682"/>
 </g>
 <g style="fill:rgb(0%,0%,0%);fill-opacity:1;">
-  <use xlink:href="#glyph0-1" x="40.103" y="20.682"/>
+  <use xlink:href="#glyph0-1" x="39.669" y="20.682"/>
 </g>
 <g style="fill:rgb(0%,0%,0%);fill-opacity:1;">
-  <use xlink:href="#glyph2-1" x="52.163" y="23.265"/>
+  <use xlink:href="#glyph2-1" x="51.729" y="23.265"/>
 </g>
 <g style="fill:rgb(0%,0%,0%);fill-opacity:1;">
-  <use xlink:href="#glyph0-2" x="58.515" y="20.682"/>
+  <use xlink:href="#glyph0-2" x="60.949" y="20.682"/>
 </g>
 <g style="fill:rgb(0%,0%,0%);fill-opacity:1;">
-  <use xlink:href="#glyph3-1" x="66.327" y="13.574"/>
+  <use xlink:href="#glyph3-1" x="68.762" y="13.574"/>
 </g>
 <g style="fill:rgb(0%,0%,0%);fill-opacity:1;">
-  <use xlink:href="#glyph4-1" x="75.626" y="13.574"/>
+  <use xlink:href="#glyph4-1" x="78.06" y="13.574"/>
 </g>
 <g style="fill:rgb(0%,0%,0%);fill-opacity:1;">
-  <use xlink:href="#glyph5-1" x="84.001" y="15.877"/>
+  <use xlink:href="#glyph5-1" x="86.435" y="15.877"/>
 </g>
 <g style="fill:rgb(0%,0%,0%);fill-opacity:1;">
-  <use xlink:href="#glyph4-2" x="89.48" y="13.574"/>
+  <use xlink:href="#glyph4-2" x="91.915" y="13.574"/>
 </g>
 </g>
 <![CDATA[
@@ -82,7 +82,7 @@
   <rdf:Description rdf:about=""
     xmlns:equalx="http://ns.equalx/meta">
    <equalx:preamble>#documentclass[10pt]{article} #perc required&#xA;#pagestyle{empty} #perc required&#xA;#usepackage{amsmath}&#xA;#usepackage{amssymb}&#xA;#usepackage{color}&#xA;#usepackage[T1]{fontenc}&#xA;</equalx:preamble>
-   <equalx:equation>C=C_{0} e ^{-C_{0} #tau}</equalx:equation>
+   <equalx:equation>C=C_{0}#, e ^{-C_{0} #tau}</equalx:equation>
    <equalx:environment>0</equalx:environment>
    <equalx:color>0,0,0</equalx:color>
    <equalx:background/>
