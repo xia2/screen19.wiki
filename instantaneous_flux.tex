@@ -1,0 +1,109 @@
+% !TeX TS-program = lualatex
+
+\documentclass[10pt,a4paper,twocolumn, british]{article}
+
+\usepackage[en-GB]{datetime2}
+\usepackage{xspace}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{siunitx}
+\usepackage{amsmath}
+%\usepackage{libertinust1math}
+\usepackage{unicode-math}
+\usepackage{fontspec}
+\usepackage{hyperref}
+%\usepackage[obeyspaces, spaces]{url}
+\usepackage{tcolorbox}
+
+\DTMlangsetup[en-GB]{ord=raise}
+
+\renewcommand{\thefigure}{\textsc{\alph{figure}}}
+
+\setmainfont{Libertinus Serif}[Numbers=OldStyle]
+\setmonofont{Ubuntu Mono}[Scale=MatchLowercase]
+\setmathfont{Libertinus Math}
+
+\sisetup{math-rm=\symup}
+
+\DeclareMathOperator\erf{erf}
+
+\date{\today}
+\author{Ben Williams}
+\title{Detecting excessive instantaneous flux with \texttt{screen19}}
+
+\begin{document}
+\maketitle
+
+\subsection*{The problem}
+Photon counting detectors are paralysable, meaning that after a photon is detected at a pixel, there is a short dead time during which the pixel is inactive.
+This means that some photons go undetected and the higher the frequency of incident photons, the larger the proportion that go missing.
+The detected count rate for a given pixel can be modelled as
+$$
+C=C_{0}\, e ^{-C_{0} \tau}\,\text,
+$$
+where $C_0$ is the true rate of incident photons.
+Up to a point, the detector corrects for this under-counting --- the total intensity for each pixel in a given exposure is multiplied by a correction factor.
+However, there is an implicit assumption that the flux incident on each pixel does not vary significantly during the exposure.
+The correction is applied to the total measured intensity, effectively correcting an unweighted time-average of the measured flux.
+Because the averaging takes no account of the non-linear count rate response, a large variation in the instantaneous flux will lead to undetected under-counting.
+In a standard rotation/oscillation single-crystal \textsc{x}-ray diffraction experiment, this effect will be particularly significant when the angular dispersion of a reflection (the mosaic spread) is much smaller than the angle swept during the exposure, since the time-averaged flux will then be a poor estimate of the peak flux.
+Such small, bright reflections are often a feature of small-molecule crystallography.  \texttt{screen19} serves as an aid in screening a sample, warning of excessive instantaneous flux to prevent collection of compromised data.
+
+\subsection*{[Insert schematic figure]}
+
+\subsection*{The \texttt{screen19} solution}
+The notation below largely follows that of \href{https://dx.doi.org/10.1107/S0907444909047374}{Kabsch (2009)}, except where otherwise stated.
+
+In terms of the profile coordinates, the flux of scattered photons is commonly modelled as a Gaussian:
+$$
+\Phi = \hat\Phi(\varepsilon_1, \varepsilon_2) \cdot \exp\left( -\frac{{\varepsilon_3}^2}{2{\sigma_\textsc{m}}^2} \right)\,\text.
+$$
+Here, we ignore the effect of the beam divergence, since $\sigma_\textsc{d}$ is typically much larger than the pixel size and so there is relatively little variation in flux across a single pixel.
+\texttt{screen19} attempts to warn the user of the presence of instantaneously overloaded pixels by calculating the profile of the reflections and estimating the peak instantaneous flux $\hat\Phi$ from the recorded pixel intensity (ignoring scaling corrections), $I \propto \bar\Phi$, where $\bar\Phi$ is the flux at a given pixel averaged over an entire exposure.
+
+The $\zeta$-approximation allows us to express the reflection profile in terms of the sample rotation angle, $\varepsilon_3 \simeq \zeta\cdot\left(\phi' - \phi\right)$.
+The parameter $\zeta$ is a function of reciprocal lattice vector and experiment geometry.
+Though the distribution of $\zeta$ values for all observed reflections is not trivial to determine, replacing $\zeta$ with a single average value $\bar\zeta$ allows us to express $\Phi$ in terms of $\phi'$.
+The determination of an appropriate value for $\bar\zeta$ is left as a point for discussion.
+We can then find $\bar\Phi$ in terms of $\hat\Phi$ by taking the mean over $\phi'$ from $\phi_0$ to $\phi_0 + \Delta\phi$,
+\begin{align*}
+\bar{\Phi} &= \frac{1}{\Delta\phi} \int\limits_{\phi_0}^{\phi_0+\Delta\phi} \!\!\! \Phi \,\mathrm{d}\phi' \\ &=
+\hat\Phi \cdot
+\frac{\sqrt{2\pi}\, \sigma_\textsc{m}}{\bar\zeta\,\Delta\phi} \cdot
+\tfrac{1}{2}\bigg( \erf\Big( z\left( \phi_0 - \phi + \Delta\phi \right) \Big) - \erf\Big( z\left( \phi_0 - \phi \right) \Big) \bigg) \\
+&= \hat\Phi \cdot
+\frac{\sqrt{\pi}}{2\,\Delta{}z} \cdot
+\bigg( \erf\Big( z\left( \Delta\phi - x \right) \Big) + \erf\Big( z\left( x \right) \Big) \bigg)\,\text,
+\end{align*}
+where $z\left(\phi'\right) = \frac{\bar\zeta\cdot\left(\phi'-\phi\right)}{\sqrt{2}\,\sigma_\textsc{m}}$, $x = \phi - \phi_0$ and
+$$
+\Delta{}z = z\left(\phi_0 + \Delta\phi\right) - z\left(\phi_0\right) = \frac{\bar\zeta\,\Delta\phi}{\sqrt{2}\,\sigma_\textsc{m}}\,\text.
+$$
+From this, we can see that $\hat\Phi / \bar\Phi$ lies in the range
+$$
+\frac{\Delta{}z}{\sqrt{\pi}\,\erf\left(\frac{\Delta{}z}{2}\right)} \leq
+\hat\Phi / \bar\Phi
+\leq \frac{2\,\Delta{}z}{\sqrt{\pi}\,\erf\left(\Delta{}z\right)}
+$$
+according to the value of $\phi$ (i.e.\ the position of the flux peak within an oscillation).
+The lower bound of $\hat\Phi / \bar\Phi$ corresponds to $\phi = \phi_0 + \Delta\phi / 2$ and the upper bound corresponds to $\phi = 0$.
+$\phi \in \left[\phi_0, \phi_0 + \Delta\phi\right)$ is evenly distributed, so we need to calculate an average value of $\hat\Phi/\bar\Phi$.
+Because there is no analytical solution to $\int\hat\Phi\,\mathrm{d}\phi$, we cannot calculate $\langle\hat\Phi\rangle/\bar\Phi$ and must instead use an approximate average, such as $\left\langle\hat\Phi^{-1}\right\rangle^{-1} / \bar\Phi$.  We can exploit the symmetry of $\hat\Phi$ about $x = \Delta\phi/2$ to simplify the sum:
+\begin{multline*}
+\frac{\big\langle\hat\Phi^{-1}\big\rangle^{-1}}{\bar\Phi} =
+\frac{\Delta\phi}{\bar\Phi} \left( \int\limits_{\phi_0}^{\phi_0 + \Delta\phi} \!\!\! \hat\Phi^{-1} \,\mathrm{d}\phi \right)^{-1} \\ =
+\frac{\Delta{}z\,\Delta\phi}{\sqrt{\pi}} \left( \int\limits_0^{\Delta\phi} \erf\left(\frac{\zeta x}{\sqrt{2}\,\sigma_\textsc{m}}\right) \,\mathrm{d}x \right)^{-1} \\ =
+{\Delta{}z}^2 \left( \left[ \frac{\sqrt{\pi}\,\zeta{}x}{\sqrt{2}\,\sigma_\textsc{m}} \erf\left(\frac{\zeta\,x}{\sqrt{2}\,\sigma_\textsc{m}}\right) + \exp\left(-\left(\frac{\zeta\,x}{\sqrt{2}\,\sigma_\textsc{m}}\right)^2\right) \right]_0^{\Delta\phi} \right)^{-1} \\ =
+\frac{{\Delta{}z}^2}{\sqrt{\pi}\,\Delta{}z\erf(\Delta{}z) + e^{{-\Delta{}z}^2} - 1}\,\text.
+\end{multline*}
+
+\subsection*{Sanity checks}
+\begin{itemize}
+\item Show that double application of l'H\^opital's rule gives $\lim\limits_{\Delta{}z\rightarrow0}\frac{\big\langle\hat\Phi^{-1}\big\rangle^{-1}}{\bar\Phi}
+\overset{\left[\frac{0}{0}\right]}{\underset{\mathrm{H}}{=}}
+1$.
+\item Show that $\lim\limits_{\Delta{}z\rightarrow\infty}\frac{\big\langle\hat\Phi^{-1}\big\rangle^{-1}}{\bar\Phi}=\Delta{}z$.
+\item Give physical justification of each.
+\end{itemize}
+
+\end{document}
