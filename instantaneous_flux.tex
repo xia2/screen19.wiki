@@ -26,6 +26,9 @@
 \sisetup{math-rm=\symup}
 
 \DeclareMathOperator\erf{erf}
+\DeclareMathOperator\lHopital{
+\mathnormal{\overset{\left[\frac{0}{0}\right]}{\underset{\mathrm{H}}{=}}}
+}
 
 \date{\today}
 \author{Ben Williams}
@@ -36,7 +39,7 @@
 
 \subsection*{The problem}
 Photon counting detectors are paralysable, meaning that after a photon is detected at a pixel, there is a short dead time during which the pixel is inactive.
-This means that some photons go undetected and the higher the frequency of incident photons, the larger the proportion that go missing.
+This results in some photons going undetected and the higher the frequency of incident photons, the larger the proportion that go missing.
 The detected count rate for a given pixel can be modelled as
 $$
 C=C_{0}\, e ^{-C_{0} \tau}\,\text,
@@ -45,11 +48,25 @@ where $C_0$ is the true rate of incident photons.
 Up to a point, the detector corrects for this under-counting --- the total intensity for each pixel in a given exposure is multiplied by a correction factor.
 However, there is an implicit assumption that the flux incident on each pixel does not vary significantly during the exposure.
 The correction is applied to the total measured intensity, effectively correcting an unweighted time-average of the measured flux.
-Because the averaging takes no account of the non-linear count rate response, a large variation in the instantaneous flux will lead to undetected under-counting.
+Because the averaging takes no account of the non-linear count rate response, a large variation in the instantaneous flux can lead to undetected under-counting, as illustrated in figure \ref{fig:Schematic}.
+Where this occurs, the `corrected' measured flux, $\Phi_\text{m}$, will fall short of the true average flux for the pixel, $\bar\Phi$.
+The recorded intensity, $I \propto \Phi_\text{m}$, will therefore be too low, a phenomenon referred to as instantaneous overloading.
+
 In a standard rotation/oscillation single-crystal \textsc{x}-ray diffraction experiment, this effect will be particularly significant when the angular dispersion of a reflection (the mosaic spread) is much smaller than the angle swept during the exposure, since the time-averaged flux will then be a poor estimate of the peak flux.
 Such small, bright reflections are often a feature of small-molecule crystallography.  \texttt{screen19} serves as an aid in screening a sample, warning of excessive instantaneous flux to prevent collection of compromised data.
 
-\subsection*{[Insert schematic figure]}
+\begin{figure}[tb]
+\includegraphics[width=\columnwidth]{figure}
+\caption{
+	Flux at a certain pixel, as a function of rotation angle, in the vicinity of a Bragg peak.
+	Each \emph{dashed vertical line} denotes the boundary between consecutive exposures.
+	\emph{Red trace:} the true incident flux on the pixel.
+	\emph{Blue trace:} the systematically under-counted measured flux.
+	The measured flux for a single exposure (\emph{e.g.}\ the \emph{shaded blue region}) is aggregated and averaged to achieve a value represented by the \emph{blue bar}.
+	Applying the count rate correction to this average yields the pixel's recorded flux for the exposure, represented by the \emph{black bar}, which systematically falls short of the pixel's true average flux for the exposure (the \emph{red bar}).
+}
+\label{fig:Schematic}
+\end{figure}
 
 \subsection*{The \texttt{screen19} solution}
 The notation below largely follows that of \href{https://dx.doi.org/10.1107/S0907444909047374}{Kabsch (2009)}, except where otherwise stated.
@@ -58,22 +75,25 @@ In terms of the profile coordinates, the flux of scattered photons is commonly m
 $$
 \Phi = \hat\Phi(\varepsilon_1, \varepsilon_2) \cdot \exp\left( -\frac{{\varepsilon_3}^2}{2{\sigma_\textsc{m}}^2} \right)\,\text.
 $$
-Here, we ignore the effect of the beam divergence, since $\sigma_\textsc{d}$ is typically much larger than the pixel size and so there is relatively little variation in flux across a single pixel.
-\texttt{screen19} attempts to warn the user of the presence of instantaneously overloaded pixels by calculating the profile of the reflections and estimating the peak instantaneous flux $\hat\Phi$ from the recorded pixel intensity (ignoring scaling corrections), $I \propto \bar\Phi$, where $\bar\Phi$ is the flux at a given pixel averaged over an entire exposure.
+Hereafter, we ignore the effect of the beam divergence, since $\sigma_\textsc{d}$ is typically much larger than the pixel size and so there is relatively little variation in flux across a single pixel --- instead, $\hat\Phi$ is taken to be independent of $\varepsilon_1$ and $\varepsilon_2$.
+
+\texttt{screen19} attempts to warn the user of the presence of instantaneous overloading by calculating the profile of the reflections and estimating for each pixel the peak instantaneous flux $\hat\Phi$ from the measured flux, $\Phi_\text{m}$.
+It has been empirically determined that the measured flux is unreliable (that is to say, the count correction is poor and $\hat\Phi \approx \Phi_\text{m}$ starts to break down) when the instantaneous flux, $\Phi$, is greater than $0.25 \times$ the upper limit of the manufacturer's stated trusted range.
+We can use the fact that $\bar\Phi$ is easy to calculate in terms of $\hat\Phi$ and, assuming $\Phi_\text{m}$ increases monotonically with $\hat\Phi$, exploit $\hat\Phi \approx \Phi_\text{m}$ to convert the upper bound on instantaneous flux into an estimated upper bound on measured flux.
 
 The $\zeta$-approximation allows us to express the reflection profile in terms of the sample rotation angle, $\varepsilon_3 \simeq \zeta\cdot\left(\phi' - \phi\right)$.
 The parameter $\zeta$ is a function of reciprocal lattice vector and experiment geometry.
 Though the distribution of $\zeta$ values for all observed reflections is not trivial to determine, replacing $\zeta$ with a single average value $\bar\zeta$ allows us to express $\Phi$ in terms of $\phi'$.
 The determination of an appropriate value for $\bar\zeta$ is left as a point for discussion.
-We can then find $\bar\Phi$ in terms of $\hat\Phi$ by taking the mean over $\phi'$ from $\phi_0$ to $\phi_0 + \Delta\phi$,
+For a pixel containing the peak of a reflection, we can then find $\bar\Phi$ in terms of $\hat\Phi$ by taking the mean over $\phi'$ from $\phi_0$ to $\phi_0 + \Delta\phi$,
 \begin{align*}
 \bar{\Phi} &= \frac{1}{\Delta\phi} \int\limits_{\phi_0}^{\phi_0+\Delta\phi} \!\!\! \Phi \,\mathrm{d}\phi' \\ &=
 \hat\Phi \cdot
 \frac{\sqrt{2\pi}\, \sigma_\textsc{m}}{\bar\zeta\,\Delta\phi} \cdot
-\tfrac{1}{2}\bigg( \erf\Big( z\left( \phi_0 - \phi + \Delta\phi \right) \Big) - \erf\Big( z\left( \phi_0 - \phi \right) \Big) \bigg) \\
+\tfrac{1}{2}\bigg( \erf\Big( z\left( \phi_0 + \Delta\phi \right) \Big) - \erf\Big( z\left( \phi_0 \right) \Big) \bigg) \\
 &= \hat\Phi \cdot
 \frac{\sqrt{\pi}}{2\,\Delta{}z} \cdot
-\bigg( \erf\Big( z\left( \Delta\phi - x \right) \Big) + \erf\Big( z\left( x \right) \Big) \bigg)\,\text,
+\Bigg( \erf\left(\frac{\bar\zeta\cdot\left(\Delta\phi - x\right)}{\sqrt{2}\,\sigma_\textsc{m}}\right) + \erf\left(\frac{\bar\zeta\,x}{\sqrt{2}\,\sigma_\textsc{m}}\right) \Bigg)\,\text,
 \end{align*}
 where $z\left(\phi'\right) = \frac{\bar\zeta\cdot\left(\phi'-\phi\right)}{\sqrt{2}\,\sigma_\textsc{m}}$, $x = \phi - \phi_0$ and
 $$
@@ -87,23 +107,45 @@ $$
 $$
 according to the value of $\phi$ (i.e.\ the position of the flux peak within an oscillation).
 The lower bound of $\hat\Phi / \bar\Phi$ corresponds to $\phi = \phi_0 + \Delta\phi / 2$ and the upper bound corresponds to $\phi = 0$.
-$\phi \in \left[\phi_0, \phi_0 + \Delta\phi\right)$ is evenly distributed, so we need to calculate an average value of $\hat\Phi/\bar\Phi$.
-Because there is no analytical solution to $\int\hat\Phi\,\mathrm{d}\phi$, we cannot calculate $\langle\hat\Phi\rangle/\bar\Phi$ and must instead use an approximate average, such as $\left\langle\hat\Phi^{-1}\right\rangle^{-1} / \bar\Phi$.  We can exploit the symmetry of $\hat\Phi$ about $x = \Delta\phi/2$ to simplify the sum:
-\begin{multline*}
+
+Finding all pixels containing reflection centroids and calculating the value of $\hat\Phi/\bar\Phi$ in each case is expensive.
+Rather, we would like to have an indicative measure of the expected ratio of $\hat\Phi/\bar\Phi$ for pixels containing a peak.
+$\phi \in \left[\phi_0, \phi_0 + \Delta\phi\right)$ is evenly distributed, but because there is no analytical solution to $\int\hat\Phi\,\mathrm{d}\phi$, we cannot calculate $\langle\hat\Phi\rangle/\bar\Phi$ and must instead use an approximate average, such as $\langle\hat\Phi^{-1}\rangle^{-1} / \bar\Phi$.  We can exploit the symmetry of $\hat\Phi$ about $x = \Delta\phi/2$ to simplify the sum:
+\begin{multline}
 \frac{\big\langle\hat\Phi^{-1}\big\rangle^{-1}}{\bar\Phi} =
 \frac{\Delta\phi}{\bar\Phi} \left( \int\limits_{\phi_0}^{\phi_0 + \Delta\phi} \!\!\! \hat\Phi^{-1} \,\mathrm{d}\phi \right)^{-1} \\ =
-\frac{\Delta{}z\,\Delta\phi}{\sqrt{\pi}} \left( \int\limits_0^{\Delta\phi} \erf\left(\frac{\zeta x}{\sqrt{2}\,\sigma_\textsc{m}}\right) \,\mathrm{d}x \right)^{-1} \\ =
-{\Delta{}z}^2 \left( \left[ \frac{\sqrt{\pi}\,\zeta{}x}{\sqrt{2}\,\sigma_\textsc{m}} \erf\left(\frac{\zeta\,x}{\sqrt{2}\,\sigma_\textsc{m}}\right) + \exp\left(-\left(\frac{\zeta\,x}{\sqrt{2}\,\sigma_\textsc{m}}\right)^2\right) \right]_0^{\Delta\phi} \right)^{-1} \\ =
+\frac{\Delta{}z\,\Delta\phi}{\sqrt{\pi}} \left( \int\limits_0^{\Delta\phi} \erf\left(\frac{\bar\zeta x}{\sqrt{2}\,\sigma_\textsc{m}}\right) \,\mathrm{d}x \right)^{-1} \\ =
+{\Delta{}z}^2 \left( \left[ \frac{\sqrt{\pi}\,\bar\zeta{}x}{\sqrt{2}\,\sigma_\textsc{m}} \erf\left(\frac{\bar\zeta\,x}{\sqrt{2}\,\sigma_\textsc{m}}\right) + \exp\left(-\left(\frac{\bar\zeta\,x}{\sqrt{2}\,\sigma_\textsc{m}}\right)^2\right) \right]_0^{\Delta\phi} \right)^{-1} \\ =
 \frac{{\Delta{}z}^2}{\sqrt{\pi}\,\Delta{}z\erf(\Delta{}z) + e^{{-\Delta{}z}^2} - 1}\,\text.
-\end{multline*}
+\label{eq:BigNarstie}
+\end{multline}
+Hence
+$$
+\hat\Phi \approx
+\big\langle\hat\Phi^{-1}\big\rangle^{-1} \approx
+\frac{\big\langle\hat\Phi^{-1}\big\rangle^{-1}}{\bar\Phi} \,\Phi_\text{m} =
+\frac{{\Delta{}z}^2}{\sqrt{\pi}\,\Delta{}z\erf(\Delta{}z) + e^{{-\Delta{}z}^2} - 1}\,\Phi_\text{m}
+\,\text.
+$$
+
+\texttt{screen19} multiplies the intensity of every pixel by this approximate factor of $\hat\Phi / \Phi_\text{m}$.  Pixels with a deduced intensity greater than $0.25\times$ the upper limit of the trusted range of the detector are flagged as overloaded.
+Naturally, since this intensity correction has been optimised for pixels containing the peak of a reflection, it does not produce an accurate estimate of the maximum instantaneous flux for pixels that do not contain a peak.
+In fact, it still underestimates the maximum instantaneous flux for non-peak pixels.
+Since the peak-containing pixels are necessarily the brightest however, correctly identifying these is a sufficient guide to the presence and location of instantaneous overloads.
 
 \subsection*{Sanity checks}
-\begin{itemize}
-\item Show that double application of l'H\^opital's rule gives $\lim\limits_{\Delta{}z\rightarrow0}\frac{\big\langle\hat\Phi^{-1}\big\rangle^{-1}}{\bar\Phi}
-\overset{\left[\frac{0}{0}\right]}{\underset{\mathrm{H}}{=}}
-1$.
-\item Show that $\lim\limits_{\Delta{}z\rightarrow\infty}\frac{\big\langle\hat\Phi^{-1}\big\rangle^{-1}}{\bar\Phi}=\Delta{}z$.
-\item Give physical justification of each.
-\end{itemize}
+It is not clear by inspection how equation \ref{eq:BigNarstie} behaves in the limit $\Delta{}z \rightarrow 0$.
+We expect in such a case, where the mosaicity, $\sigma_\textsc{m}$, far exceeds the oscillation, $\Delta\phi$, that the instantaneous flux should not vary significantly across a single exposure.
+The pixel count correction should therefore give an accurate representation of the true peak flux --- we would expect $\hat\Phi \approx \Phi_\text{m}$ to be a good approximation.
+Sure enough, a double application of l'H\^opital's rule to equation \ref{eq:BigNarstie} yields
+$$
+\lim\limits_{\Delta{}z\rightarrow0}\frac{\big\langle\hat\Phi^{-1}\big\rangle^{-1}}{\bar\Phi}
+\lHopital
+\lim\limits_{\Delta{}z\rightarrow0}\frac{2\,\Delta{}z}{\sqrt{\pi}\,\erf\left(\Delta{z}\right)}
+\lHopital
+\lim\limits_{\Delta{}z\rightarrow0} e^{{\Delta{}z}^2} = 1\,\text.
+$$
 
+For higher values of $\Delta{}z$, we are less interested in the exact behaviour of $\big\langle\hat\Phi^{-1}\big\rangle^{-1} / \bar\Phi$, since the approximation $\Phi_\text{m} \approx \hat\Phi$ becomes very unreliable.
+We need only be satisfied that $\big\langle\hat\Phi^{-1}\big\rangle^{-1}$ increases monotonically with $\Delta{}z$, such that instantaneous overloads never go undetected.
 \end{document}
