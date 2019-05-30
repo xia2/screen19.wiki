@@ -148,4 +148,15 @@ $$
 
 For higher values of $\Delta{}z$, we are less interested in the exact behaviour of $\big\langle\hat\Phi^{-1}\big\rangle^{-1} / \bar\Phi$, since the approximation $\Phi_\text{m} \approx \hat\Phi$ becomes very unreliable.
 We need only be satisfied that $\big\langle\hat\Phi^{-1}\big\rangle^{-1}$ increases monotonically with $\Delta{}z$, such that instantaneous overloads never go undetected.
+
+\subsection*{Choice of value for \texorpdfstring{$\symbf{\bar\zeta}$}{$\bar\zeta$}}
+In a typical goniometer geometry, the sample is rotated around an axis that is normal to the plane in which the detector moves on the $2\theta$ arm.
+A point detector in this geometry would only be able to measure reflections for which the incident and scattered ray vectors are coplanar with the plane in which the detector moves.
+An area detector allows for measurement of reflections where the scattering plane (the plane of the incident and scattered ray vectors) may be at a small angle to the plane of the $2\theta$ arm.
+$\zeta$ takes account in the Lorentz correction of this deviation of the scattering plane from the plane of the $2\theta$ arm and theoretically has a range $0 \le \zeta \le 1$.
+In practice, unless the detector is infinitely wide, $\zeta \ne 0$ and in most cases $\zeta \approx 1$.
+
+In the estimation above of expected peak instantaneous flux, it was necessary to designate an average value $\bar\zeta$.
+A proper calculation of this value would require averaging the expected distribution of reflections across the width of the detector.
+However, since there would be little deviation from $\zeta = 1$ for most geometries, and since little can be lost by making a more conservative estimate, namely the value of $\bar\zeta$ that maximises $\Delta{}z$, \texttt{screen19} uses the value $\bar\zeta = 1$.
 \end{document}
